@@ -1,0 +1,11 @@
+# The address of the Cantibeam Portal whose chat is bridged.
+portal_url: https://portal.cantibeam.com
+# The name the bridge gets in the portal's list of linked apps.
+device_name: Matrix bridge
+# Seconds between two looks for new messages. The portal's own apps look every 4 seconds.
+poll_interval: 5
+# How many of the latest messages of a chat are brought along when its Matrix room is made.
+# Unread messages always come along.
+initial_messages: 50
+# How Cantibeam members are named in Matrix. {{.Name}} is the member's name on the portal.
+displayname_template: "{{.Name}} (Cantibeam)"

@@ -1,0 +1,8 @@
+/matrix-cantibeam
+/matrix-cantibeam.exe
+/data/
+*.db
+*.db-*
+/config.yaml
+/registration.yaml
+/logs/

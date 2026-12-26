@@ -1,0 +1,73 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*", "V*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Formatting
+        run: test -z "$(gofmt -l .)"
+      - name: Vet
+        run: go vet -tags goolm ./...
+      - name: Tests
+        run: go test -tags goolm ./...
+      - name: The container's start script writes a usable config
+        run: |
+          go build -tags goolm -o /tmp/matrix-cantibeam ./cmd/matrix-cantibeam
+          mkdir /tmp/data
+          BRIDGE_BIN=/tmp/matrix-cantibeam BRIDGE_DATA=/tmp/data MATRIX_HOMESERVER_URL=http://synapse:8008 \
+            MATRIX_DOMAIN=example.org BRIDGE_ADMIN=@you:example.org sh docker-run.sh
+          grep -q 'type: sqlite3-fk-wal' /tmp/data/config.yaml
+          grep -q 'hostname: 0.0.0.0' /tmp/data/config.yaml
+          grep -q 'address: http://synapse:8008' /tmp/data/config.yaml
+          grep -q '"@you:example.org": admin' /tmp/data/config.yaml
+          BRIDGE_BIN=/tmp/matrix-cantibeam BRIDGE_DATA=/tmp/data sh docker-run.sh
+          grep -q 'cantibeam_' /tmp/data/registration.yaml
+
+  image:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=match,pattern=[vV](.*),group=1
+            type=sha,format=short
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            TAG=${{ github.ref_type == 'tag' && github.ref_name || '' }}
+            COMMIT=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

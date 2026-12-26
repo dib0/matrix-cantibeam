@@ -1,0 +1,22 @@
+# An example for Docker Compose. Copy it to docker-compose.yaml and change what is marked.
+services:
+  matrix-cantibeam:
+    image: ghcr.io/dib0/matrix-cantibeam:latest
+    restart: unless-stopped
+    volumes:
+      # Everything the bridge keeps: config.yaml, registration.yaml, its database and its log.
+      - ./data:/data
+    environment:
+      # Only read on the very first start, to fill in the new config.yaml.
+      MATRIX_HOMESERVER_URL: http://synapse:8008        # change: where the bridge reaches your Matrix server
+      MATRIX_DOMAIN: example.org                        # change: your server name (the part after the colon in @you:example.org)
+      BRIDGE_ADDRESS: http://matrix-cantibeam:29345     # change if needed: where your Matrix server reaches the bridge
+      BRIDGE_ADMIN: "@you:example.org"                  # change: your own Matrix user
+    # When the Matrix server runs in Docker too, put both on one network instead of opening a port:
+    # networks: [matrix]
+    ports:
+      - "127.0.0.1:29345:29345"
+
+# networks:
+#   matrix:
+#     external: true

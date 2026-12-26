@@ -3,7 +3,7 @@
 #
 #   first run   no config.yaml yet: one is written, with what the environment says filled in
 #   next run    no registration.yaml yet: it is written, for the Matrix server to read
-#   after that  the bridge runs
+#   after that  the bridge runs, with the extra arguments in BRIDGE_ARGS if any
 #
 # The first two runs end by themselves, each saying what to do next.
 set -eu
@@ -72,6 +72,8 @@ if [ "$(id -u)" = "0" ] && command -v su-exec > /dev/null; then
         owner="1337:1337"
     fi
     chown -R "$owner" "$DATA"
-    exec su-exec "$owner" "$BIN" -c "$CONFIG" -r "$REGISTRATION"
+    # shellcheck disable=SC2086
+    exec su-exec "$owner" "$BIN" -c "$CONFIG" -r "$REGISTRATION" ${BRIDGE_ARGS:-}
 fi
-exec "$BIN" -c "$CONFIG" -r "$REGISTRATION"
+# shellcheck disable=SC2086
+exec "$BIN" -c "$CONFIG" -r "$REGISTRATION" ${BRIDGE_ARGS:-}
